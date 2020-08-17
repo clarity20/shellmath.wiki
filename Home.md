@@ -21,10 +21,12 @@ Addition and subtraction are essentially *NO* more challenging to implement for 
 finite-precision decimals.
 
 Multiplication requires that we *correctly* add the *correct* groups of partial products 
-to obtain the full product. With addition implemented first, this reduces to calling out to our addition API.
+to obtain the full product once we have applied the distributive law to all pairs of "big" digits 
+from the AP factors. With addition implemented first, this reduces to calling out to our addition API.
 
 Division is the most challenging arithmetic operation to implement. We will rely on the fifth-grade 
-long division algorithm.
+long division algorithm which computes partial quotients, digit-by-digit working from the most to the 
+least significant digit in the dividend.
 
 
 - Techniques used elsewhere. See, _e.g._ the wikipedia entry on this subject
