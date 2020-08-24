@@ -2,30 +2,32 @@ Welcome to the shellfloat wiki!
 
 # Some thoughts on arbitrary-precision arithmetic
 
-`Shellfloat` is a proof-of-concept to prove that floating-point arithmetic can in 
+`Shellfloat` is a proof-of-concept to show that floating-point arithmetic can in 
 fact be implemented in the bash shell exclusively, relying only on built-in operations 
 and shell commands while eschewing all external tools such as _awk_ and _bc_.
 
-Arbitrary-precision arithmetic (hereinafter "AP"), while an excellent feature for a 
-general-purpose calculator, is not a goal of this project. At the same time, I've 
-given the idea some thought and have decided to present an approximate path toward that 
-goal here.
+Arbitrary-precision arithmetic (hereinafter "AP") has been implemented many times in 
+many languages. It's an indispensable feature in scientific computation, but it is not 
+a goal of this project. Nonetheless I've given the idea some thought and have decided 
+to share the following conceptual outline of an implementation. 
 
 # Details
-In keeping with common practice for implementations of AP, we plan to use array data 
-structures to represent AP numbers internally. Each cell in these arrays will hold an 
+
+In keeping with common practice in AP implementations, our representation of AP numbers
+will take the form of array data structures. Each cell in these arrays will hold an 
 integer small enough that the shell can _understand it_ as an integer, allowing us to 
-take maximal advantage of the shell's built-in arithmetic capabilities (famously 
-limited, as they are). But we'll make sure to leave enough room for easy detection 
-and management of overflow ("carrying") without further complicating the data structure.
+take maximal advantage of the shell's built-in arithmetic capabilities (famously limited,
+as they are). But we'll make sure to leave enough room for easy detection and management 
+of overflow (_i.e._ "carrying") without further complicating the data structure.
 
 Addition and subtraction are essentially *NO* more challenging to implement for AP 
 numbers than for finite-precision decimals.
 
-Multiplication requires that we *correctly* add the *correct* groups of partial 
-products to obtain the full product once we have applied the distributive law to all 
-pairs of "big" digits from the AP factors. With addition implemented first, this 
-reduces to calling out to our addition API.
+Multiplication requires us to apply the distributive law to all pairs of ("big") 
+digits in the multiplier and the multiplicand. First we obtain a set of partial products, 
+then we group the partial products *correctly* (accounting for place value) and add to 
+obtain the full product. With addition implemented first, this reduces to calling out 
+to our addition API.
 
 # Special challenges of (long) division
 
