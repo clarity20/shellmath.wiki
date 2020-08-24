@@ -23,18 +23,17 @@ of overflow (_i.e._ "carrying") without further complicating the data structure.
 Addition and subtraction are essentially *NO* more challenging to implement for AP 
 numbers than for finite-precision decimals.
 
-Multiplication requires us to apply the distributive law to all pairs of ("big") 
-digits in the multiplier and the multiplicand. First we obtain a set of partial products, 
-then we group the partial products *correctly* (accounting for place value) and add to 
-obtain the full product. With addition implemented first, this reduces to calling out 
-to our addition API.
+Fourth-grade multiplication requires us to apply the distributive law to all pairs of 
+("big") digits in the multiplier and the multiplicand. We obtain a set of partial 
+products, we adjust them to account for place value, and we add to obtain the full 
+product. With addition implemented first, this reduces to calling out to our addition API.
 
 # Special challenges of (long) division
 
 Division is the most challenging operation to implement. The familiar fourth-grade 
 long division algorithm computes partial quotients digit-by-digit, working left-to-
 right. The process of deducing any single digit along the way is a poor man's predictor-
-corrector routine. A natural implementation of AP division reproduces this process 
+corrector routine. A "most natural" implementation would reproduce this process 
 for numbers stored as arrays of digits in some arbitrary (positive integer) base.
 
 To illustrate the challenge of prediction and correction, let's look at some division 
