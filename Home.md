@@ -1,6 +1,6 @@
-Welcome to the shellfloat wiki!
+# shellfloat
 
-# Some thoughts on arbitrary-precision arithmetic
+### Some thoughts on arbitrary-precision arithmetic
 
 `Shellfloat` is a proof-of-concept to show that floating-point arithmetic can in 
 fact be implemented in the bash shell exclusively, relying only on built-in operations 
@@ -11,7 +11,7 @@ many languages. It's an indispensable feature in scientific computation, but it 
 a goal of this project. Nonetheless I've given the idea some thought and have decided 
 to share the following conceptual outline of an implementation. 
 
-# Details
+### Details
 
 In keeping with common practice in AP implementations, our representation of AP numbers
 will take the form of array data structures. Each cell in these arrays will hold an 
@@ -28,21 +28,31 @@ Fourth-grade multiplication requires us to apply the distributive law to all pai
 products, we adjust them to account for place value, and we add to obtain the full 
 product. With addition implemented first, this reduces to calling out to our addition API.
 
-# Special challenges of (long) division
+### Special challenges of (long) division
 
 Division is the most challenging operation to implement. The familiar fourth-grade 
-long division algorithm computes partial quotients digit-by-digit, working left-to-
-right. The process of deducing any single digit along the way is a poor man's predictor-
-corrector routine. A "most natural" implementation would reproduce this process 
-for numbers stored as arrays of digits in some arbitrary (positive integer) base.
+long division algorithm computes partial quotients digit-by-digit, working left-to-right, 
+applying a poor man's predictor-corrector routine at every step. 
 
-To illustrate the challenge of prediction and correction, let's look at some division 
-problems. We'll assume the numerators and denominators are "machine" values, that is, 
-the decimals terminate. Consider the quotients 100/899 and 199/800. (Quotients of terminating decimals can be converted to quotients of integers.)
+In an AP implementation, prediction and correction are complicated by the fact that when 
+we represent numbers as arrays of "digits" there is no built-in lookahead to the lower-
+order digits. This makes it harder to build a fast predictor-corrector, but for simplicity's
+sake we will accept the tradeoff of a "tails-blind" initial estimate. The correction step
+will converge to the true next digit of the quotient by calling out to our multiplication
+and subtraction routines and reestimating until we achieve convergence.
+
+Here is a numerical example in case it might be helpful. Assume our AP implementation uses
+base 10, and consider the two quotients 100/899 and 199/800. (Quotients not of integers 
+can be rescaled to quotients of integers.) We choose these two quotients because the 
+numerators and denominators have equal orders of magnitude and the same leading digits, but 
+the quotients' numerical values differ as far as possible for the given orders of magnitude.
+
+For both quotients, our initial estimate looks only at the leading digits 1 and 8 and guesses 
+the quotient starts with 8/1 = 8.
 
 - Techniques used elsewhere. See, _e.g._ the wikipedia entry on this subject
 
-# Concluding remarks
+### Concluding remarks
 
 Incorporating AP into `shellfloat` is a great capstone idea that would require substantial tearing up 
 of the project's floorboards as well as new development work. In addition, many existing test cases 
