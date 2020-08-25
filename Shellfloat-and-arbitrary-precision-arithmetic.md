@@ -1,3 +1,11 @@
+### TL;DR:
+
+Please let me know if you are interested in adding arbitrary-precision arithmetic to 
+`shellfloat`! The task would be pretty big relative to the project's size, and 
+I will not be undertaking a `shellfloat-2.0` on my own. But if you are working 
+on something along these lines or you might like to work on something together, I 
+would be happy to hear from you.
+
 ### Introduction
 
 `Shellfloat` is a proof-of-concept to show that floating-point arithmetic can in 
@@ -7,8 +15,8 @@ and shell commands while eschewing all external tools such as _awk_ and _bc_.
 Arbitrary-precision arithmetic (hereinafter "AP") has been implemented many times in 
 many languages. It is an indispensable feature for scientific computation, but _it is_
 _not a goal of this project_. Nonetheless, having given the idea some thought I've 
-decided to share the following _conceptual outline_ of a possible implementation. (If 
-you are already familiar with AP you might want to read the following _gingerly_.)
+decided to share the following _conceptual outline_ of a possible implementation for
+an audience not necessarily already familiar with AP.
 
 ### Details
 
