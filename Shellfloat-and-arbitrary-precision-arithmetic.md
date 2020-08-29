@@ -46,16 +46,20 @@ we represent numbers as arrays of "digits" there is no built-in lookahead to the
 order digits. This makes it harder to build a fast predictor-corrector, but for simplicity's
 sake we will accept the tradeoff of a "tails-blind" initial estimate. The correction step
 will converge to the true next digit of the quotient by calling out to our multiplication
-and subtraction routines and reestimating until we achieve convergence.
+and subtraction routines and re-estimating until we achieve convergence.
 
-Here is a numerical example in case it might be helpful. Assume our AP implementation uses
-base 10, and consider the two quotients 100/899 and 199/800. (Quotients not of integers 
-can be rescaled to quotients of integers.) We choose these two quotients because the 
-numerators and denominators have equal orders of magnitude and the same leading digits, but 
-the quotients' numerical values differ as far as possible for the given orders of magnitude.
+### A numerical example
 
-For both quotients, our initial estimate looks only at the leading digits 1 and 8 and guesses 
-the quotient starts with 8/1 = 8.
+Assume we have an AP implementation that uses base 10, and consider the quotients 899/100 and 
+800/199. (Quotients not of integers can be rescaled to quotients of integers.) Notice that 
+the numerators and denominators have equal orders of magnitude as well as the same leading 
+digits and furthermore, the quotients' numerical values -- 8.99 and 4.0201..., 
+respectively -- differ as far as possible for the given orders of magnitude.
+
+The algorithm starts with an initial estimate of the quotient's leading digit by inspecting
+the leading digits of the dividend and the divisor: 8/1 = 8. The correction step will reveal
+this estimate is correct in the former case and too great in the latter.
+
 
 - Techniques used elsewhere. See, _e.g._ the wikipedia entry on this subject
 
