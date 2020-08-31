@@ -56,19 +56,43 @@ the numerators and denominators have equal orders of magnitude as well as the sa
 digits and furthermore, the quotients' numerical values -- 8.99 and 4.0201..., 
 respectively -- differ as far as possible for the given orders of magnitude.
 
-The algorithm starts with an initial estimate of the quotient's leading digit by inspecting
-the leading digits of the dividend and the divisor: 8/1 = 8. The correction step will reveal
-this estimate is correct in the former case and too great in the latter.
+The algorithm begins by estimating the quotient's leading digit from the leading digits of 
+the dividend and the divisor: 8/1 = 8. This initial estimate is an _upper_ bound on the 
+quotient's leading digit, because we are using a "truncated" divisor smaller than the actual 
+divisor. The correction step will carry out the familiar multiply-and-subtract of long 
+division, adjust the estimate if necessary based on the remainder, and repeat the 
+procedure with the updated estimate until we have convergence.
+
+### Converging to the true quotient
+
+Given an initial estimate M of the leading digit, we need to locate the true digit in the 
+interval [0,M). Binary search is a fairly good choice of algorithm, offering O(lg M). run time.
+And since we are designing for computation in a large base, M can be large, and a naive 
+exhaustive search would be prohibitively slow.
+
+My hypothesis is that we can even do substantially better than binary search of [0,M). Let's 
+consider some larger numbers than the above, expressed in a larger base: consider the 
+quotients 899,999/100,000 and 800,000/199,999 and use base b = 1000. In a larger base, our 
+digit-estimates will be more "granular." Notice what happens when we compute a lower bound m 
+to complement our upper bound M (already discussed):
+
+    <work out an example. Keep in mind these "six-digit" numbers in base 10 are now two-digit numbers in base 1000,
+
+so the digit estimates will be one-digit numbers that "look like" 3-digit numbers>
+
+We expect it will often obtain that `M-m >> m` (i.e. m will be much closer to M than to 0). 
+This narrows our search space from [0,M) to [m,M), yirlding benefits no matter how we prune 
+down this search space.
 
 
-- Techniques used elsewhere. See, _e.g._ the wikipedia entry on this subject
+- Pay tribute to prior knowledge and techniques used elsewhere. See, _e.g._ the wikipedia entry on this subject
 
 ### Concluding remarks
 
-Incorporating AP into `shellfloat` is a great capstone idea that would require substantial tearing up 
-of the project's floorboards as well as new development work. In addition, many existing test cases 
-would be rendered obsolete and new, more difficult ones would arise to command attention. In my opinion 
-a `shellfloat` with AP would warrant a version-2.0 designation. 
+AP would be a great capstone feature for `shellfloat`. Limited precision is baked into the current design; a 
+substantial tearing up of the floorboards as well as new development work would be required. In addition, 
+many existing test cases would be rendered obsolete and new, more difficult ones would arise and demand 
+attention. A version-2.0 designation would be appropriate. 
 
 Please let me know if this subject piques your interest! I must decline to undertake a `shellfloat-2.0`
 project on my own, but I will consider collaborations and would love to hear about your own explorations 
