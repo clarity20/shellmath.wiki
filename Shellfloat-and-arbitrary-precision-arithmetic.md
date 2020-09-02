@@ -20,12 +20,16 @@ an audience not necessarily already familiar with AP.
 
 ### Details
 
-In keeping with common practice in AP implementations, our representation of AP numbers
-will take the form of array data structures. Each cell in these arrays will hold an 
-integer small enough that the shell can _understand it_ as an integer, allowing us to 
-take maximal advantage of the shell's built-in arithmetic capabilities (famously limited,
-as they are). But we'll make sure to leave enough room for easy detection and management 
-of overflow (_i.e._ "carrying") without further complicating the data structure.
+### Internal representation of AP numbers
+
+In keeping with common practice in AP implementations, we will store AP numbers as 
+arrays of digits in some large base `b` with one digit per cell. `b` should also be 
+small enough that the shell can perform _single-digit_ base-`b` arithmetic through 
+its built-in capabilities alone. We also want to leave enough room in each digit-cell 
+that we can represent digit overflow as-is and defer "carrying" operations until they 
+are most convenient.
+
+### Addition, subtraction and multiplication
 
 Addition and subtraction are essentially *NO* more challenging to implement for AP 
 numbers than for finite-precision decimals.
@@ -33,25 +37,28 @@ numbers than for finite-precision decimals.
 Fourth-grade multiplication requires us to apply the distributive law to all pairs of 
 ("big") digits in the multiplier and the multiplicand. We obtain a set of partial 
 products, we adjust them to account for place value, and we add to obtain the full 
-product. With addition implemented first, this reduces to calling out to our addition API.
+product. With addition implemented first, this reduces to calling out to our addition 
+API.
 
 ### Special challenges of (long) division
 
 Division is the most challenging operation to implement. The familiar fourth-grade 
-long division algorithm computes partial quotients digit-by-digit, working left-to-right, 
-applying a poor man's predictor-corrector routine at every step. 
+long division algorithm computes partial quotients digit-by-digit, working 
+left-to-right. To determine the correct digit at any step, one applies a poor man's 
+_predictor-corrector_ routine: estimate the digit, compute a remainder, and re-estimate 
+until the remainder falls between zero and the divisor. We will follow this model.
 
-In an AP implementation, prediction and correction are complicated by the fact that when 
-we represent numbers as arrays of "digits" there is no built-in lookahead to the lower-
-order digits. This makes it harder to build a fast predictor-corrector, but for simplicity's
-sake we will accept the tradeoff of a "tails-blind" initial estimate. The correction step
-will converge to the true next digit of the quotient by calling out to our multiplication
-and subtraction routines and re-estimating until we achieve convergence.
+Now we come to the major challenge of implementing AP. The aforesaid prediction and 
+correction are complicated by the fact that when we represent numbers as arrays of 
+digits there is no built-in lookahead to the lower-order digits. So our initial 
+estimate will be "tails-blind," and the correction step will compute the remainder by 
+calling out to our multiplication and subtraction routines and re-estimate until we
+converge to the correct digit.
 
 ### A numerical example
 
-Assume we have an AP implementation that uses base 10, and consider the quotients 899/100 and 
-800/199. (Quotients not of integers can be rescaled to quotients of integers.) Notice that 
+Assume we have an AP implementation that uses base `b = 10`, and consider the quotients 899/100 
+and 800/199. (Quotients not of integers can be rescaled to quotients of integers.) Notice that 
 the numerators and denominators have equal orders of magnitude as well as the same leading 
 digits and furthermore, the quotients' numerical values -- 8.99 and 4.0201..., 
 respectively -- differ as far as possible for the given orders of magnitude.
@@ -65,14 +72,20 @@ procedure with the updated estimate until we have convergence.
 
 ### Converging to the true quotient
 
-Given an initial estimate M of the leading digit, we need to locate the true digit in the 
-interval [0,M). Binary search is a fairly good choice of algorithm, offering O(lg M). run time.
+Given an initial estimate M of the leading digit, we need to determine the true digit d. 
+Since d lies in the interval [0,M), a brute-force (exhaustive) downward search starting at 
+M-1 will eventually reveal the answer, and for small bases `b` the performance will be 
+acceptable.
+
+But we are designing for much larger values of b.
+
+Binary search is a fairly good choice of algorithm, offering O(lg M) run time.
 And since we are designing for computation in a large base, M can be large, and a naive 
 exhaustive search would be prohibitively slow.
 
 My hypothesis is that we can even do substantially better than binary search of [0,M). Let's 
 consider some larger numbers than the above, expressed in a larger base: consider the 
-quotients 899,999/100,000 and 800,000/199,999 and use base b = 1000. In a larger base, our 
+quotients 899,999/100,000 and 800,000/199,999 and use base `b = 1000`. In a larger base, our 
 digit-estimates will be more "granular." Notice what happens when we compute a lower bound m 
 to complement our upper bound M (already discussed):
 
