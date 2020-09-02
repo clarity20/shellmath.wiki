@@ -1,22 +1,21 @@
 ### TL;DR:
 
-Please let me know if you are interested in adding arbitrary-precision arithmetic to 
-`shellfloat`! The task would be pretty big relative to the project's size, and 
-I will not be undertaking a `shellfloat-2.0` on my own. But if you are working 
-on something along these lines or you might like to work on something together, I 
-would be happy to hear from you.
+Are you interested in adding arbitrary-precision arithmetic to `shellfloat`? The task 
+would be large relative to the project's size, and I've decided not to undertake a 
+`shellfloat-2.0` project on my own. But if you are working on something along these lines 
+or you might like to work on something together, I would be happy to hear from you.
 
 ### Introduction
 
-`Shellfloat` is a proof-of-concept to show that floating-point arithmetic can in 
-fact be implemented in the bash shell exclusively, relying only on built-in operations 
-and shell commands while eschewing all external tools such as _awk_ and _bc_.
+`Shellfloat` is a proof-of-concept to show that floating-point arithmetic can in fact be 
+implemented in the bash shell exclusively, relying only on built-in operations and shell 
+commands while eschewing all external tools such as _awk_ and _bc_.
 
-Arbitrary-precision arithmetic (hereinafter "AP") has been implemented many times in 
-many languages. It is an indispensable feature for scientific computation, but _it is_
-_not a goal of this project_. Nonetheless, having given the idea some thought I've 
-decided to share the following _conceptual outline_ of a possible implementation for
-an audience not necessarily already familiar with AP.
+Arbitrary-precision arithmetic (hereinafter "AP") has been implemented many times in many 
+languages. It is an indispensable feature for scientific computation, but _it is not a_ 
+_goal of this project_. Nonetheless, having given the idea some thought I've decided to 
+share the following _conceptual outline_ of a possible implementation for an audience not 
+necessarily already familiar with AP.
 
 ### Details
 
@@ -26,13 +25,13 @@ In keeping with common practice in AP implementations, we will store AP numbers 
 arrays of digits in some large base `b` with one digit per cell. `b` should also be 
 small enough that the shell can perform _single-digit_ base-`b` arithmetic through 
 its built-in capabilities alone. We also want to leave enough room in each digit-cell 
-that we can represent digit overflow as-is and defer "carrying" operations until they 
+that we can store numerical overflow as-is and defer "carrying" operations until they 
 are most convenient.
 
 ### Addition, subtraction and multiplication
 
-Addition and subtraction are essentially *NO* more challenging to implement for AP 
-numbers than for finite-precision decimals.
+Addition and subtraction are *NO* more challenging to implement for AP numbers than 
+for finite-precision decimals.
 
 Fourth-grade multiplication requires us to apply the distributive law to all pairs of 
 ("big") digits in the multiplier and the multiplicand. We obtain a set of partial 
@@ -52,38 +51,35 @@ Now we come to the major challenge of implementing AP. The aforesaid prediction 
 correction are complicated by the fact that when we represent numbers as arrays of 
 digits there is no built-in lookahead to the lower-order digits. So our initial 
 estimate will be "tails-blind," and the correction step will compute the remainder by 
-calling out to our multiplication and subtraction routines and re-estimate until we
-converge to the correct digit.
+calling out to our multiplication and subtraction routines and then re-estimate until 
+we converge to the correct digit.
 
 ### A numerical example
 
-Assume we have an AP implementation that uses base `b = 10`, and consider the quotients 899/100 
-and 800/199. (Quotients not of integers can be rescaled to quotients of integers.) Notice that 
-the numerators and denominators have equal orders of magnitude as well as the same leading 
-digits and furthermore, the quotients' numerical values -- 8.99 and 4.0201..., 
-respectively -- differ as far as possible for the given orders of magnitude.
+Assume we have an AP implementation that uses base `b = 10`, and consider the quotients 
+`q1 = 899/100` and `q2 = 800/199.` (Quotients of terminating decimals can be rescaled 
+to quotients of integers.) Notice that the numerators and denominators are of equal 
+orders of magnitude and have the same leading digits and furthermore, the quotients' 
+decimal equivalents, `q1 = 8.99` and `q2 = 4.0201...`, differ as far as possible for 
+the given orders of magnitude.
 
 The algorithm begins by estimating the quotient's leading digit from the leading digits of 
-the dividend and the divisor: 8/1 = 8. This initial estimate is an _upper_ bound on the 
-quotient's leading digit, because we are using a "truncated" divisor smaller than the actual 
-divisor. The correction step will carry out the familiar multiply-and-subtract of long 
-division, adjust the estimate if necessary based on the remainder, and repeat the 
-procedure with the updated estimate until we have convergence.
+the dividend and the divisor: `8/1 = 8`. More to the point (with place-value shown 
+explicitly): `800/100 = 8`. Notice that we are "truncating" the divisor to a smaller (or 
+equal) value: `100 <= 100` and `100 <= 199`. Hence this initial estimate of the leading 
+digit -- 8 -- is an _upper bound_ on the quotient's true leading digit. Furthermore, it 
+is evident from the great disparity in the actual leading digits of `q1` and `q2` that 
+for a single "tails-blind" initial estimate, a wide range of true leading digits is possible.
 
-### Converging to the true quotient
+### Quick convergence to correct digits
 
-Given an initial estimate M of the leading digit, we need to determine the true digit d. 
-Since d lies in the interval [0,M), a brute-force (exhaustive) downward search starting at 
-M-1 will eventually reveal the answer, and for small bases `b` the performance will be 
-acceptable.
+Given an initial estimate `M` of a digit, we need to determine the true digit `d`. Since `d` lies 
+in the interval `[0,M)`, an exhaustive downward search starting at `M-1` offers `O(M) = O(b)` 
+runtime complexity. For small bases `b` (such as `b = 10` in the previous example) this
+performance is acceptable. But since we intend to use a much larger `b`, binary search 
+is far superior at O(lg b). 
 
-But we are designing for much larger values of b.
-
-Binary search is a fairly good choice of algorithm, offering O(lg M) run time.
-And since we are designing for computation in a large base, M can be large, and a naive 
-exhaustive search would be prohibitively slow.
-
-My hypothesis is that we can even do substantially better than binary search of [0,M). Let's 
+My hypothesis is that we can yet do substantially better than a binary search of [0,M). Let's 
 consider some larger numbers than the above, expressed in a larger base: consider the 
 quotients 899,999/100,000 and 800,000/199,999 and use base `b = 1000`. In a larger base, our 
 digit-estimates will be more "granular." Notice what happens when we compute a lower bound m 
