@@ -63,23 +63,34 @@ orders of magnitude and have the same leading digits and furthermore, the quotie
 decimal equivalents, `q1 = 8.99` and `q2 = 4.0201...`, differ as far as possible for 
 the given orders of magnitude.
 
-The algorithm begins by estimating the quotient's leading digit from the leading digits of 
-the dividend and the divisor: `8/1 = 8`. More to the point (with place-value shown 
+The algorithm begins by estimating the quotient's leading digit from the leading digits 
+of the dividend and the divisor: `8/1 = 8`. More to the point (with place-value shown 
 explicitly): `800/100 = 8`. Notice that we are "truncating" the divisor to a smaller (or 
 equal) value: `100 <= 100` and `100 <= 199`. Hence this initial estimate of the leading 
 digit -- 8 -- is an _upper bound_ on the quotient's true leading digit. Furthermore, it 
 is evident from the great disparity in the actual leading digits of `q1` and `q2` that 
-for a single "tails-blind" initial estimate, a wide range of true leading digits is possible.
+for a single "tails-blind" initial estimate, a wide range of true leading digits is 
+possible.
 
 ### Quick convergence to correct digits
 
-Given an initial estimate `M` of a digit, we need to determine the true digit `d`. Since `d` lies 
-in the interval `[0,M)`, an exhaustive downward search starting at `M-1` offers `O(M) = O(b)` 
-runtime complexity. For small bases `b` (such as `b = 10` in the previous example) this
-performance is acceptable. But since we intend to use a much larger `b`, binary search 
-is far superior at O(lg b). 
+We need to determine the true digit `d` given an initial estimate `M`. Since `d` lies in 
+the interval `[0,M)`, we can conduct an exhaustive downward search starting at `M-1`. The 
+performance is `O(M) = O(b)` and for small bases `b` (such as `b = 10` in the previous 
+example) this is acceptable. But for substantially larger `b`, the `O(lg b)` performance 
+of binary search is the clear winner. 
 
-My hypothesis is that we can yet do substantially better than a binary search of [0,M). Let's 
+My hypothesis is that we can yet do substantially better than a binary search of `[0,M)` 
+for large bases `b`. Let `b = 100` and (to better capture the absence of lookahead) consider 
+the family of quotients `32aabbcc / 57xx`. N.B. these are four-digit numbers divided by 
+two-digit numbers. The leading digit of the quotient is the integer floor of `32aabb / 57xx`, 
+which we can compute exactly in a single step if the dividend is less than INT_MAX. But let
+us relax this assumption and approximate: Our initial estimate will be '32aa / 57' which we 
+will correct as needed.
+
+
+
+Let's 
 consider some larger numbers than the above, expressed in a larger base: consider the 
 quotients 899,999/100,000 and 800,000/199,999 and use base `b = 1000`. In a larger base, our 
 digit-estimates will be more "granular." Notice what happens when we compute a lower bound m 
@@ -90,7 +101,7 @@ to complement our upper bound M (already discussed):
 so the digit estimates will be one-digit numbers that "look like" 3-digit numbers>
 
 We expect it will often obtain that `M-m >> m` (i.e. m will be much closer to M than to 0). 
-This narrows our search space from [0,M) to [m,M), yirlding benefits no matter how we prune 
+This narrows our search space from [0,M) to [m,M), yielding benefits no matter how we prune 
 down this search space.
 
 
