@@ -22,15 +22,15 @@ necessarily already familiar with AP.
 ### Internal representation of AP numbers
 
 In keeping with common practice in AP implementations, we will store AP numbers as 
-arrays of digits in some large base `b` with one digit per cell. `b` should also be 
-small enough that the shell can perform _single-digit_ base-`b` arithmetic through 
-its built-in capabilities alone. We also want to leave enough room in each digit-cell 
-that we can store numerical overflow as-is and defer "carrying" operations until they 
-are most convenient.
+arrays of digits in some large base `b` with one digit per cell. At the same time, in
+order best to leverage the shell's built-in arithmetic operators `b` should be _small_ 
+enough that the built-ins alone can perform _single-digit_ arithmetic in base-`b`. 
+Finally, for simplicity's sake we want to leave enough room in each digit-cell that 
+we can "pencil in" numerical overflow and defer "carrying" until it is most convenient.
 
 ### Addition, subtraction and multiplication
 
-Addition and subtraction are *NO* more challenging to implement for AP numbers than 
+Addition and subtraction are no more challenging to implement for AP numbers than 
 for finite-precision decimals.
 
 Fourth-grade multiplication requires us to apply the distributive law to all pairs of 
@@ -88,6 +88,9 @@ scaling down this formula to a pair of numbers small enough that the native divi
 operator can handle them; let us go as small as `d ~= 32aa / 57` in case the division 
 operator is underpowered. We now look at the range of possible outcomes given concrete 
 values for the digit `aa`.
+
+
+
 
 
 In a larger base, our 
