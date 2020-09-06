@@ -74,31 +74,28 @@ possible.
 
 ### Quick convergence to correct digits
 
-We need to determine the true digit `d` given an initial estimate `M`. Since `d` lies in 
-the interval `[0,M)`, we can conduct an exhaustive downward search starting at `M-1`. The 
-performance is `O(M) = O(b)` and for small bases `b` (such as `b = 10` in the previous 
-example) this is acceptable. But for substantially larger `b`, the `O(lg b)` performance 
-of binary search is the clear winner. 
+We need to determine the true digit `d` given an upper bound `M`. A brute-force downward 
+search from `M-1` has performance `O(M) = O(b)` and for small bases `b` (such as `b = 10` 
+in the previous example) this performance is acceptable. But for substantially larger `b`, 
+the `O(lg b)` performance of binary search is far superior. 
 
-My hypothesis is that we can yet do substantially better than a binary search of `[0,M)` 
-for large bases `b`. Let `b = 100` and (to better capture the absence of lookahead) consider 
-the family of quotients `32aabbcc / 57xx`. N.B. these are four-digit numbers divided by 
-two-digit numbers. The leading digit of the quotient is the integer floor of `32aabb / 57xx`, 
-which we can compute exactly in a single step if the dividend is less than INT_MAX. But let
-us relax this assumption and approximate: Our initial estimate will be '32aa / 57' which we 
-will correct as needed.
+My working hypothesis is that we can do even better than a binary search of `[0,M)`. 
+Increase `b` to 100 and (to better capture the absence of lookahead) consider the _family_ 
+of quotients `32aabbccdd / 57xxyy`. (N.B. In base 100, these are five-digit numbers divided 
+by three-digit numbers.) As always, we start with an estimate of the quotient's leading 
+digit `d`. This time its true value is `d = floor (32aabbcc / 57xxyy)`. We estimate `d` by 
+scaling down this formula to a pair of numbers small enough that the native division 
+operator can handle them; let us go as small as `d ~= 32aa / 57` in case the division 
+operator is underpowered. We now look at the range of possible outcomes given concrete 
+values for the digit `aa`.
 
 
-
-Let's 
-consider some larger numbers than the above, expressed in a larger base: consider the 
-quotients 899,999/100,000 and 800,000/199,999 and use base `b = 1000`. In a larger base, our 
+In a larger base, our 
 digit-estimates will be more "granular." Notice what happens when we compute a lower bound m 
 to complement our upper bound M (already discussed):
 
     <work out an example. Keep in mind these "six-digit" numbers in base 10 are now two-digit numbers in base 1000,
-
-so the digit estimates will be one-digit numbers that "look like" 3-digit numbers>
+     so the digit estimates will be one-digit numbers that "look like" 3-digit numbers>
 
 We expect it will often obtain that `M-m >> m` (i.e. m will be much closer to M than to 0). 
 This narrows our search space from [0,M) to [m,M), yielding benefits no matter how we prune 
