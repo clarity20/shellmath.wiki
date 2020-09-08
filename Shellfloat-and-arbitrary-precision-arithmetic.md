@@ -1,9 +1,9 @@
 ### TL;DR:
 
-Are you interested in adding arbitrary-precision arithmetic to `shellfloat`? The task 
-would be large relative to the project's size, and I've decided not to undertake a 
-`shellfloat-2.0` project on my own. But if you are working on something along these lines 
-or you might like to work on something together, I would be happy to hear from you.
+Are you interested in doing arbitrary-precision arithmetic in bash? `Shellfloat` can be
+enhanced to accommodate it, but the task would be large relative to the project's current 
+size. If you are working on something along these lines or you might like to work on 
+something together, please reach out to me. I would be happy to hear from you.
 
 ### Introduction
 
@@ -11,11 +11,12 @@ or you might like to work on something together, I would be happy to hear from y
 implemented in the bash shell exclusively, relying only on built-in operations and shell 
 commands while eschewing all external tools such as _awk_ and _bc_.
 
-Arbitrary-precision arithmetic (hereinafter "AP") has been implemented many times in many 
-languages. It is an indispensable feature for scientific computation, but _it is not a_ 
-_goal of this project_. Nonetheless, having given the idea some thought I've decided to 
-share the following _conceptual outline_ of a possible implementation for an audience not 
-necessarily already familiar with AP.
+[Arbitrary-precision arithmetic (hereinafter "AP") has been studied in depth and implemented 
+ many times in many languages.](https://en.wikipedia.org/wiki/Arbitrary-precision_arithmetic)
+ It is an indispensable feature for scientific computation. 
+What follows is a _conceptual outline_ of one possible approach in `shellfloat`. Readers 
+experienced with AP and/or algorithms will please indulge my attempts to err on the side 
+of accessibility.
 
 ### Details
 
@@ -42,77 +43,64 @@ API.
 ### Special challenges of (long) division
 
 Division is the most challenging operation to implement. The familiar fourth-grade 
-long division algorithm computes partial quotients digit-by-digit, working 
+long division algorithm computes _partial quotients_ digit-by-digit, working 
 left-to-right. To determine the correct digit at any step, one applies a poor man's 
-_predictor-corrector_ routine: estimate the digit, compute a remainder, and re-estimate 
-until the remainder falls between zero and the divisor. We will follow this model.
+_predictor-corrector_ routine: estimate the digit and compute a remainder. If the 
+remainder is not between zero and the divisor, adjust the estimate and recalculate.
+Move forward to the next digit and repeat. We will follow this model.
 
-Now we come to the major challenge of implementing AP. The aforesaid prediction and 
-correction are complicated by the fact that when we represent numbers as arrays of 
-digits there is no built-in lookahead to the lower-order digits. So our initial 
-estimate will be "tails-blind," and the correction step will compute the remainder by 
-calling out to our multiplication and subtraction routines and then re-estimate until 
-we converge to the correct digit.
+In AP arithmetic the aforesaid prediction and correction are complicated by the fact 
+that the partial quotients' numerators and denominators can be too large for us to
+divide them directly through the built-in division operator. We will not attempt to
+call our own division routine here because recursion is hard to implement and can be 
+slow. Instead we will estimate the partial quotient with quotients of much smaller 
+numbers.
 
 ### A numerical example
 
-Assume we have an AP implementation that uses base `b = 10`, and consider the quotients 
-`q1 = 899/100` and `q2 = 800/199.` (Quotients of terminating decimals can be rescaled 
-to quotients of integers.) Notice that the numerators and denominators are of equal 
-orders of magnitude and have the same leading digits and furthermore, the quotients' 
-decimal equivalents, `q1 = 8.99` and `q2 = 4.0201...`, differ as far as possible for 
-the given orders of magnitude.
+Suppose we are working in base `b = 10^3 = 1000`. Consider a quotient `Q` that **begins**
 
-The algorithm begins by estimating the quotient's leading digit from the leading digits 
-of the dividend and the divisor: `8/1 = 8`. More to the point (with place-value shown 
-explicitly): `800/100 = 8`. Notice that we are "truncating" the divisor to a smaller (or 
-equal) value: `100 <= 100` and `100 <= 199`. Hence this initial estimate of the leading 
-digit -- 8 -- is an _upper bound_ on the quotient's true leading digit. Furthermore, it 
-is evident from the great disparity in the actual leading digits of `q1` and `q2` that 
-for a single "tails-blind" initial estimate, a wide range of true leading digits is 
-possible.
+                                         _______________________
+             Q =        779 080 421 ...  )  123 456 789 332 ... 
 
-### Quick convergence to correct digits
+Let `d1` denote the first digit of `Q`. `d1` will be placed above `332`, the fourth 
+digit of the dividend. This digit is the integer floor of the _partial_ quotient
 
-We need to determine the true digit `d` given an upper bound `M`. A brute-force downward 
-search from `M-1` has performance `O(M) = O(b)` and for small bases `b` (such as `b = 10` 
-in the previous example) this performance is acceptable. But for substantially larger `b`, 
-the `O(lg b)` performance of binary search is far superior. 
+                    123 456 789 332
+             PQ =   ---------------  ,
+                      779 080 421 
 
-My working hypothesis is that we can do even better than a binary search of `[0,M)`. 
-Increase `b` to 100 and (to better capture the absence of lookahead) consider the _family_ 
-of quotients `32aabbccdd / 57xxyy`. (N.B. In base 100, these are five-digit numbers divided 
-by three-digit numbers.) As always, we start with an estimate of the quotient's leading 
-digit `d`. This time its true value is `d = floor (32aabbcc / 57xxyy)`. We estimate `d` by 
-scaling down this formula to a pair of numbers small enough that the native division 
-operator can handle them; let us go as small as `d ~= 32aa / 57` in case the division 
-operator is underpowered. We now look at the range of possible outcomes given concrete 
-values for the digit `aa`.
+whose terms might be too large for the built-in division operator. We will estimate `PQ` 
+with round numbers easily reduced to smaller terms. Round up and down as appropriate 
+to see that 
 
+             123 456 000 000            123 457 000 000
+             ---------------  <  PQ  <  ---------------  .
+               780 000 000                779 000 000
 
+Reducing, 
 
+             123 456            123 457
+             -------  <  PQ  <  -------  .
+               780                779
 
+Since the terms in this reduction will never be larger than two digits in base `b`, we 
+can evaluate these bounds with single calls to the built-in division operator as long 
+as `b` is reasonably small; specifically, `b*b < INT_MAX`. Doing this we find that 
 
-In a larger base, our 
-digit-estimates will be more "granular." Notice what happens when we compute a lower bound m 
-to complement our upper bound M (already discussed):
+             d1 = floor(PQ) = 158 .
 
-    <work out an example. Keep in mind these "six-digit" numbers in base 10 are now two-digit numbers in base 1000,
-     so the digit estimates will be one-digit numbers that "look like" 3-digit numbers>
-
-We expect it will often obtain that `M-m >> m` (i.e. m will be much closer to M than to 0). 
-This narrows our search space from [0,M) to [m,M), yielding benefits no matter how we prune 
-down this search space.
-
-
-- Pay tribute to prior knowledge and techniques used elsewhere. See, _e.g._ the wikipedia entry on this subject
+If the upper and lower bounds on `PQ` are ill-conditioned (_e.g._ the denominators
+are 3 and 2 instead of 780 and 779), the interval they represent can be wide. 
+The digit `d1` can then be found by binary search, or the technique can be retried by 
+rounding and cancelling on base-10 alignment rather than base `b`.
 
 ### Concluding remarks
 
-AP would be a great capstone feature for `shellfloat`. Limited precision is baked into the current design; a 
-substantial tearing up of the floorboards as well as new development work would be required. In addition, 
-many existing test cases would be rendered obsolete and new, more difficult ones would arise and demand 
-attention. A version-2.0 designation would be appropriate. 
+AP would be the icing on the cake for `shellfloat`. Finite precision is baked into the current design; 
+substantial tearing up of the floorboards and significant greenfield development would be required to make it 
+work. In addition, many existing test cases would be rendered obsolete and new, more difficult ones would 
+arise to demand our attention. A version-2.0 designation would be appropriate for such an undertaking. 
 
 Please let me know if this subject piques your interest! I must decline to undertake a `shellfloat-2.0`
 project on my own, but I will consider collaborations and would love to hear about your own explorations 
