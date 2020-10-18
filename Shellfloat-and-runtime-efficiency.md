@@ -5,37 +5,31 @@ of runtime performance.
 bash. Cooper lays down a series of bash script optimization techniques in his 
 [Advanced Bash Scripting Guide](https://tldp.org/LDP/abs/html/optimizations.html).
 In the interest of achieving top performance, we've tried to emphasize these 
-and other principles in the implementation of `shellfloat`.
+principles in the implementation of `shellfloat`.
 
-The `shellfloat` APIs do not call out to external programs. Their techniques
-for constructing, parsing and manipulating strings begin with the `printf` builtin, 
-the `+=` operator and in-place string construction. Add to these the regex match 
-operator `~=` and its immensely useful companion, the shell variable `BASH_REMATCH`. 
-Finally, the family of quick-edit string operators including `${s/x/y}`, `${s##x}` 
-and the like rounds out the toolkit. In this way we avoid 
-`cut`, `sed`, `grep`, _et al._ altogether.
+First and foremost, the `shellfloat` APIs do not call out to external programs.
+(After all, we are trying to stretch the limits of what bash can do all by itself!) 
+What's different about `shellfloat` is _how high it dares to aim_! The overarching 
+idea is that we should be able to avoid calculator programs by breaking down the 
+inputs and "integer-izing" the parts for use with the native "double-parentheses" 
+operator, with some string manipulation thrown in around the rough edges.
 
-The 
+Our toolbox for addressing the requisite string manipulation begins with the `printf` 
+builtin, the `+=` operator and in-place string construction. Add to these the regex 
+match operator `~=` and its unsung companion, the shell variable `BASH_REMATCH`. We 
+round out the toolkit with the family of quick-edit string operators such as `${s/x/y}`, 
+`${s##x}` and the like. In this way we avoid `cut`, `sed`, `grep`, _et al._ altogether.
+
+Incidentally, certain techniques
+fasder
 
 
-They use the builtin "double parentheses" integer arithmetic operator.
-
-construct, parse and manipulate strings without resorting to `sed` and `grep`,
-instead on the `printf` builtin and operators `+=` and in-place string building.
-and [[ =~ ]] w BASH_REMATCH
 
 eval: making the common case fast
-
-The techniques by which 
-
-
-
-Techniques to 
 
 Compare e_demo to a C equivalent
 
 Name some techniques to avoid calling out to other programs
-    sed, grep, awk for string manip --> builtin string operators ${a//foo/bar} or brute force string construction with a=$b$c"."$d and while loops over a+=$x
     file I/O not an issue in this library. Refer to "fasder" to see what I've done in other situations: a rotating pair (n-tuple) of files > renames 
         when speed is the most critical factor
 Bash's gross insufficiency at parameter pass-and-return necessitates an alternative
