@@ -1,54 +1,60 @@
-The `shellfloat` project would not be complete without a short discussion
-of runtime performance.
+The `shellfloat` project would not be complete without a short discussion 
+of runtime performance. 
 
-`shellfloat` was built with efficiency in mind, subject to the constraints of
-bash. Cooper lays down a series of bash script optimization techniques in his 
-[Advanced Bash Scripting Guide](https://tldp.org/LDP/abs/html/optimizations.html).
-In the interest of achieving top performance, we've tried to emphasize these 
-principles in the implementation of `shellfloat`.
+`shellfloat` was built with efficiency in mind, subject to the constraints of 
+bash. Cooper lays down a series of bash scripting optimization techniques in his 
+[Advanced Bash Scripting Guide](https://tldp.org/LDP/abs/html/optimizations.html). 
+In the interest of achieving top performance, we've tried to follow these 
+principles in `shellfloat`. 
 
-First and foremost, the `shellfloat` APIs do not call out to external programs.
-(After all, we are trying to stretch the limits of what bash can do all by itself!) 
-What's different about `shellfloat` is _how high it dares to aim_! The overarching 
-idea is that we should be able to avoid calculator programs by breaking down the 
-inputs and "integer-izing" the parts for use with the native "double-parentheses" 
-operator, with some string manipulation thrown in around the rough edges.
+To avoid calling out to external programs takes creative use of the alternatives. 
+The key idea behind `shellfloat` is that we should be able to implement decimal 
+arithmetic strictly within the shell by string-parsing numeric values down to 
+their "integer-like" parts, applying the "double-parentheses" arithmetic 
+operators, and recombining the results, all with the help of some string 
+manipulation to touch up the rough edges. So the basic idea "should" work. 
 
-Our toolbox for addressing the requisite string manipulation begins with the `printf` 
-builtin, the `+=` operator and in-place string construction. Add to these the regex 
-match operator `~=` and its unsung companion, the shell variable `BASH_REMATCH`. We 
-round out the toolkit with the family of quick-edit string operators such as `${s/x/y}`, 
-`${s##x}` and the like. In this way we avoid `cut`, `sed`, `grep`, _et al._ altogether.
+As builtin operators the double-parentheses operators are reliably fast. Turning 
+our attention to string manipulation, we need to work around the usual practice 
+of relying on `cut`, `sed`, `grep`, and so on. It turns out we can do everything 
+we need to do with a small toolbox of alternatives that begins with the `printf` 
+builtin, the `+=` concatenation operator, and vanilla in-place string construction. 
+Add the regex match operator `~=` and its (unsung) companion, the shell variable 
+`BASH_REMATCH`. Finally, round things out with the quick-on-the-fly string 
+operators (`${s/x/y}`, `${s##x}`, and the like) and we're set.
 
-Incidentally, certain techniques
-fasder
+(Incidentally, an older project of mine, [fasder](https://github.com/clarity20/fasder), 
+employs these and other techniques to optimize bash for different purposes.)
 
+Another key optimization in `shellfloat` is its use of global storage to capture 
+the side effects of function calls so they do not need to be subshelled. A pair of 
+small wrapper functions provides a safe, canonical means of working with this 
+storage.
 
+With a project as small as `shellfloat` one does not usually resort to sophisticated
+profilers to identify critical subsections of code in order to "make the common case 
+fast." Besides, profilers for bash are in short supply (if any exist at all), though 
+a brief discussion of techniques can be found [here](https://stackoverflow.com/questions/5014823/how-to-profile-a-bash-shell-script-slow-startup). 
+For `shellfloat` an _ad hoc_ analysis identified the aforementioned "small wrapper 
+functions" as high-execution code, and compressing multiple `eval`s into a single 
+command made a difference:
+```
+    for ((_i=1; _i<=$#; _i++)); do
+        evalstring+=${!_i}="${__shellfloat_storage[_i]}"" "
+    done
 
-eval: making the common case fast
+    eval "$evalstring"
+```
 
-Compare e_demo to a C equivalent
+Timing experiments on `faster_e_demo.sh` have shown the add and divide APIs cost 
+about .0015ms on average when running on my laptop running minGW over Windows 10.
+An opportunity to speed up [multiplication](https://github.com/clarity20/shellfloat/issues/12)
+has also been identified.
 
-Name some techniques to avoid calling out to other programs
-    file I/O not an issue in this library. Refer to "fasder" to see what I've done in other situations: a rotating pair (n-tuple) of files > renames 
-        when speed is the most critical factor
-Bash's gross insufficiency at parameter pass-and-return necessitates an alternative
-    Typical answer is subshelling
-    Faster answer: use global storage
+As always, the costs of program startup, code "sourcing," and code 
+interpretation are simply the cost of doing business.
 
-Various discoveries through timing / profiling
-    'printf -v' didn't appear to be any slower than brute-force string construction
-    builtin string manipulations can be slow for moderate-to-long strings. Regex matching and BASH_REMATCH manipulation are always competitive 
-       alternatives.
-Why I didn't use a "real" profiler
-
-Intractable bottlenecks: interpreter, warmup ('source') and cache misses
-Timing experiments showed the add and divide APIs both take .004ms on minGW over Windows
-Timing shows that besides _shf_validateAndParse, there are no obvious candidates for speedup (ie code chunks *inside shellfloat* (not in the demos) -- that almost always take longer than .000ms)
-What did I do to achieve the current rate of execution?
-    'Make the common case fast': Intuition knew that the argument mgmt functions were exercised many times over in every arithmetic API call
-        Minimize evals:
-            Used straightup value assignment (not eval) when it will work
-            Consolidated the 'evals' if and when they are needed
-Given an argument of n, My 'e' demos call those routines 2n+1 times 
-I could even look at or profile the bash source code but life is too short...
+The truly adventurous and the morbidly curious could profile the bash source 
+code. Written in C, there are [good tools for that](http://valgrind.org/).
+I leave that as an exercise to the reader, and hereby append my personal seal 
+of approval to `shellfloat`.
