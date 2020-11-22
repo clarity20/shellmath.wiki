@@ -1,38 +1,34 @@
 ### TL;DR:
 
-Are you interested in doing arbitrary-precision arithmetic in bash? `Shellfloat` can be
-enhanced to accommodate it, but the task would be large relative to the project's current 
-size. If you are working on something along these lines or you might like to work on 
-something together, please reach out to me. I would be happy to hear from you.
+Are you interested in an arbitrary-precision calculator for bash? `Shellmath` is
+finite-precision but stretches the limits of FP by rescaling its inputs under certain
+conditions. This technique is essentially a first big step toward arbitrary precision, 
+and the door is open for further enhancements. If any of this sounds interesting 
+I would be happy to hear from you.
 
 ### Introduction
 
-`Shellfloat` is a proof-of-concept to show that floating-point arithmetic can in fact be 
-implemented in the bash shell exclusively, relying only on built-in operations and shell 
-commands while eschewing all external tools such as _awk_ and _bc_.
+`Shellmath` was conceived as a proof-of-concept for the fact that floating-point arithmetic 
+can in fact be implemented in the bash shell exclusively. It relies on built-in operations and shell 
+commands alone, eschewing external tools of _all_ kinds.
 
-[Arbitrary-precision arithmetic (hereinafter "AP") has been studied in depth and implemented 
- many times in many languages.](https://en.wikipedia.org/wiki/Arbitrary-precision_arithmetic)
- It is an indispensable feature for scientific computation. 
-What follows is a _conceptual outline_ of one possible approach in `shellfloat`. Readers 
-experienced with AP and/or algorithms will please indulge my attempts to err on the side 
-of accessibility.
-
-### Details
+[Arbitrary-precision arithmetic (hereinafter "AP") is well-known and widely implemented](https://en.wikipedia.org/wiki/Arbitrary-precision_arithmetic)
+but stands outside the principal goals of this project. What follows is a _conceptual outline_ 
+of one possible approach to AP in `shellmath`. 
 
 ### Internal representation of AP numbers
 
-In keeping with common practice in AP implementations, we will store AP numbers as 
-arrays of digits in some large base `b` with one digit per cell. At the same time, in
-order best to leverage the shell's built-in arithmetic operators `b` should be _small_ 
-enough that the built-ins alone can perform _single-digit_ arithmetic in base-`b`. 
-Finally, for simplicity's sake we want to leave enough room in each digit-cell that 
-we can "pencil in" numerical overflow and defer "carrying" until it is most convenient.
+In keeping with common practice, we will store AP numbers as arrays of ordinary
+integers each representing digits in some large base `b` that is yet small enough
+as to be "digestible" by the shell's built-in arithmetic operators. Additionally, 
+we will further decrease `b` just enough that each digit-cell can store temporary 
+information relating to numerical overflow so as to gain some flexibility in how
+we ultimately address that issue.
 
 ### Addition, subtraction and multiplication
 
 Addition and subtraction are no more challenging to implement for AP numbers than 
-for finite-precision decimals.
+for finite-precision decimals. Each boundary between AP digits is like a decimal point.
 
 Fourth-grade multiplication requires us to apply the distributive law to all pairs of 
 ("big") digits in the multiplier and the multiplicand. We obtain a set of partial 
