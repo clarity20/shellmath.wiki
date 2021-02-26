@@ -94,9 +94,9 @@ rounding and cancelling on base-10 alignment rather than base `b`.
 ### Concluding remarks
 
 AP would be the icing on the cake for `shellmath`. Finite precision is baked into the current design; 
-substantial tearing up of the floorboards and significant greenfield development would be required to make it 
+substantial tearing up of the floorboards and significant greenfield development would be required to make AP 
 work. In addition, many existing test cases would be rendered obsolete and new, more difficult ones would 
-arise to demand our attention. A version-2.0 designation would be appropriate for such an undertaking. 
+arise and demand our attention. A version-2.0 designation would be appropriate for such an undertaking. 
 
 Please let me know if this subject piques your interest! I must decline to undertake a `shellmath-2.0`
 project on my own, but I will consider collaborations and would love to hear about your own explorations 
